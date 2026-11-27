@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+    Copyright 2026 Dukehoff GmbH
+    SPDX-License-Identifier: Apache-2.0
+
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.dukehoff.mcp</groupId>
+        <artifactId>dukehoff-mcp-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+    <artifactId>dukehoff-mcp-netbeans-acp</artifactId>
+    <packaging>nbm</packaging>
+    <name>Dukehoff MCP for Java: tools for the IDE's agents</name>
+    <description>Offers the Java tools to the coding agents of NetBeans' ACP plugin, on the MCP endpoint that plugin
+        already serves. An eager module: it switches itself on when the ACP plugin is installed and stays off
+        otherwise, so the Dukehoff MCP plugin installs in a NetBeans without it.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.dukehoff.mcp</groupId>
+            <artifactId>dukehoff-mcp-netbeans</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- the only ACP module this depends on: the tool SPI, which pulls in no ACP module of its own.
+             Not on Maven Central yet, see the acp profile in the parent. -->
+        <dependency>
+            <groupId>org.netbeans.api</groupId>
+            <artifactId>org-netbeans-modules-acp-mcp-spi</artifactId>
+            <version>${acp-mcp-spi.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.netbeans.api</groupId>
+            <artifactId>org-openide-util-lookup</artifactId>
+            <version>${netbeans.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>4.13.2</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.netbeans.modules</groupId>
+            <artifactId>org-netbeans-modules-masterfs</artifactId>
+            <version>${netbeans.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.netbeans.utilities</groupId>
+                <artifactId>nbm-maven-plugin</artifactId>
+                <configuration>
+                    <codeNameBase>com.dukehoff.mcp.acp</codeNameBase>
+                    <!-- Eager: a module system enables an eager module as soon as its dependencies can be
+                         satisfied, and leaves it off otherwise. That is what this module needs twice over.
+                         Nothing asks for it - the ACP plugin's MCP server does not depend on any provider,
+                         it finds them in the lookup - so an autoload module would never be enabled and its
+                         tools would silently never appear. And in a NetBeans without the ACP plugin, where
+                         its dependency on the tool SPI cannot be satisfied, it stays off instead of keeping
+                         the Dukehoff MCP plugin from installing. -->
+                    <moduleType>eager</moduleType>
+                    <author>Dukehoff GmbH</author>
+                    <licenseName>Apache License, Version 2.0</licenseName>
+                    <licenseFile>${project.basedir}/../LICENSE</licenseFile>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

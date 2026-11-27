@@ -59,6 +59,8 @@
     <properties>
         <!-- the NetBeans release the module is compiled against and the runtime is built from -->
         <netbeans.version>RELEASE310</netbeans.version>
+        <!-- the tool SPI of NetBeans' ACP plugin, for the acp profile below -->
+        <acp-mcp-spi.version>1.0</acp-mcp-spi.version>
         <!-- the plugin Lombok for nb-javac, in the runtime and the VS Code extension -->
         <lombok-nb-javac.version>1.0.0</lombok-nb-javac.version>
         <maven.compiler.release>17</maven.compiler.release>
@@ -231,6 +233,24 @@
     </build>
 
     <profiles>
+        <!-- The module offering the tools to the agents of NetBeans' ACP plugin. Its own profile
+             because the plugin's tool SPI is not on Maven Central yet: install it from a NetBeans
+             build first, then build with -P acp.
+
+             mvn install:install-file -Dfile=<netbeans>/nbbuild/netbeans/agentic/modules/org-netbeans-modules-acp-mcp-spi.jar \
+                 -DgroupId=org.netbeans.api -DartifactId=org-netbeans-modules-acp-mcp-spi \
+                 -Dversion=1.0 -Dpackaging=jar
+
+             Once the SPI ships in a NetBeans release, this becomes an ordinary dependency on
+             org.netbeans.api:org-netbeans-modules-acp-mcp-spi:${netbeans.version} and the module
+             joins the list above. -->
+        <profile>
+            <id>acp</id>
+            <modules>
+                <module>acp</module>
+            </modules>
+        </profile>
+
         <!-- Maven Central (the NetBeans Plugin Portal takes plugins only from there): sources, Javadoc and
              GPG signatures, uploaded through the Central Portal. The release workflow runs
              mvn -P central -pl server -am deploy, so only this parent and the NetBeans plugin go there.
