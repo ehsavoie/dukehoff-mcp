@@ -16,11 +16,9 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.json.simple.JSONValue;
-import org.openide.filesystems.FileUtil;
 import org.openide.modules.ModuleInfo;
 import org.openide.modules.Modules;
 import org.openide.modules.OnStart;
@@ -43,7 +41,6 @@ public final class IdeServer implements Runnable {
 
     static final String SWITCH = "dukehoffmcp.ide.server";
     private static final Logger LOG = Logger.getLogger(IdeServer.class.getName());
-    private static final Map<String, List<Tool>> WORKSPACES = new ConcurrentHashMap<>();
 
     @Override
     public void run() {
@@ -173,11 +170,6 @@ public final class IdeServer implements Runnable {
 
     /** The tools for an agent's folder; all open projects without one. */
     static List<Tool> toolsFor(String folder) {
-        File dir = folder == null ? null : FileUtil.normalizeFile(new File(folder));
-        if (dir != null && !dir.isDirectory()) {
-            throw new IllegalArgumentException("not a folder: " + folder);
-        }
-        return WORKSPACES.computeIfAbsent(dir == null ? "" : dir.getPath(),
-                k -> McpArgsProcessor.tools(Workspace.ofOpenProjects(dir)));
+        return Tools.forWorkspace(folder == null ? null : new File(folder), false);
     }
 }

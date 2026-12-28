@@ -165,6 +165,12 @@
                 <artifactId>nbm-maven-plugin</artifactId>
                 <configuration>
                     <codeNameBase>com.dukehoff.mcp</codeNameBase>
+                    <!-- public for the friend module named in manifest.mf, com.dukehoff.mcp.acp, which
+                         offers the tools to the IDE's own agents: it builds them (Tools) and calls them
+                         in a client's context (ToolCall). The tools' own package stays private. -->
+                    <publicPackages>
+                        <publicPackage>com.dukehoff.mcp</publicPackage>
+                    </publicPackages>
                     <author>Dukehoff GmbH</author>
                     <licenseName>Apache License, Version 2.0</licenseName>
                     <licenseFile>${project.basedir}/../LICENSE</licenseFile>

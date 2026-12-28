@@ -66,6 +66,8 @@ public final class Workspace {
     private final boolean ide;
     /** Inside another NetBeans (the VS Code extension's): leave its global settings alone. */
     private final boolean embedded;
+    /** Require relative paths across open projects to identify a single file. */
+    private final boolean rejectAmbiguousPaths;
     /** Projects opened (before the initial scan). */
     private final CompletableFuture<List<Project>> opened = new CompletableFuture<>();
     /** The initial scan finished. */
@@ -81,9 +83,7 @@ public final class Workspace {
      *        extension for VS Code): its user's settings, such as Gradle trust, are not changed
      */
     public Workspace(File root, boolean embedded) {
-        this.root = FileUtil.normalizeFile(root);
-        this.embedded = embedded;
-        this.ide = false;
+        this(FileUtil.normalizeFile(root), embedded, false, false);
     }
 
     /**
@@ -100,17 +100,23 @@ public final class Workspace {
      * Nothing is opened or primed; null stands for all open projects, shown with full paths.
      */
     public static Workspace ofOpenProjects(File folder) {
-        Workspace ws = new Workspace(true, folder == null ? null : FileUtil.normalizeFile(folder));
+        return ofOpenProjects(folder, false);
+    }
+
+    static Workspace ofOpenProjects(File folder, boolean rejectAmbiguousPaths) {
+        File root = folder == null ? null : FileUtil.normalizeFile(folder);
+        Workspace ws = new Workspace(root, true, true, rejectAmbiguousPaths);
         ws.opened.complete(List.of());
         ws.scanned.complete(null);
         ws.phase = "ready";
         return ws;
     }
 
-    private Workspace(boolean ide, File folder) {
-        this.root = folder;
-        this.embedded = true;
+    private Workspace(File root, boolean embedded, boolean ide, boolean rejectAmbiguousPaths) {
+        this.root = root;
+        this.embedded = embedded;
         this.ide = ide;
+        this.rejectAmbiguousPaths = rejectAmbiguousPaths;
     }
 
     /** The open projects this workspace covers: in its folder, or containing it; all without a folder. */
@@ -517,6 +523,7 @@ public final class Workspace {
      * an absolute path.
      *
      * @return the file, or {@code null} if it does not exist
+     * @throws AmbiguousPathException when unique resolution is required and the path matches distinct targets
      */
     public FileObject findFile(String path) {
         File f = new File(path);
@@ -526,14 +533,31 @@ public final class Workspace {
         if (root != null) {
             return FileUtil.toFileObject(FileUtil.normalizeFile(new File(root, path)));
         }
+        FileObject match = null;
         for (Project p : OpenProjects.getDefault().getOpenProjects()) {
             File dir = FileUtil.toFile(p.getProjectDirectory());
             FileObject fo = dir == null ? null : FileUtil.toFileObject(FileUtil.normalizeFile(new File(dir, path)));
-            if (fo != null) {
+            if (fo == null) {
+                continue;
+            }
+            if (!rejectAmbiguousPaths) {
                 return fo;
             }
+            if (match != null && !match.equals(fo)) {
+                throw new AmbiguousPathException("Relative path '" + path + "' matches multiple open projects. "
+                        + "Use an absolute path, such as '" + displayPath(match) + "' or '" + displayPath(fo) + "'.");
+            }
+            match = fo;
         }
-        return null;
+        return match;
+    }
+
+    /** A relative path that needs an absolute path to disambiguate it. */
+    public static final class AmbiguousPathException extends IllegalArgumentException {
+
+        private AmbiguousPathException(String message) {
+            super(message);
+        }
     }
 
     /**

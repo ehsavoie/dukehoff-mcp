@@ -1,6 +1,12 @@
 target/
 *.iml
 .idea/
+.bob/
+# Eclipse project metadata, written by the JDT language server when it indexes the modules
+.project
+.classpath
+.factorypath
+.settings/
 .DS_Store
 .claude/settings.local.json
 

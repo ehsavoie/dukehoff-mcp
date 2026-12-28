@@ -3,3 +3,4 @@ AutoUpdate-Show-In-Client: true
 OpenIDE-Module-Localizing-Bundle: com/dukehoff/mcp/Bundle.properties
 OpenIDE-Module-Package-Dependencies: com.sun.jdi[VirtualMachineManager]
 OpenIDE-Module-Recommends: com.dukehoff.netbeans.lombok
+OpenIDE-Module-Friends: com.dukehoff.mcp.acp
